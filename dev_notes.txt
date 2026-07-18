@@ -1,0 +1,15 @@
+`storage.machines_with_quality_per_force` is a table that contains all machines that are confirmed to have quality modules inside them (or be affected by quality by other means).
+Iterating over them inside `machine_processor.on_tick` is where "the main thing" happens.
+
+The key of the table is the machine unit number. The value is an array of the following elements:
+1. The machine entity. (guaranteed, but can be invalid)
+2. Table of Quality Promotion progress (guaranteed, but can be {})
+    Key: name of the quality.
+    Value: current progress from 0 to 1.
+3. Current recipe's name (can be nil) (can use previous recipe's data for furnaces and recyclers)
+4. Current recipe's quality name (can be nil) (can use previous recipe's data for furnaces and recyclers)
+5. LuaEntity#products_finished (can be nil) (used to track when a craft finishes)
+6. Enforced quality (can be nil) (usually nil, except when the current on-going craft will be promoted)
+7. Expiration tick (can be nil)
+
+By using hardcoded numbers we gain performance at the expense of code readability.

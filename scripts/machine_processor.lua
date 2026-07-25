@@ -7,6 +7,10 @@ local quality_module_types         = shared.quality_module_types
 local unlocked_qualities           = shared.unlocked_qualities
 local machines_with_quality        = shared.machines_with_quality
 
+local scratch_filter = {
+    type = shared.machine_types_accepting_quality_array
+}
+
 local function has_quality_modules(entity, quality_module_types)
     local module_inventory = entity.get_module_inventory()
 
@@ -21,7 +25,7 @@ local function has_quality_modules(entity, quality_module_types)
     return false
 end
 
-local function on_craft_complete(storage_record, our_unlocked_qualities, recipe_quality, initial_quality_bonus)
+local function on_craft_complete(storage_record, our_unlocked_qualities, recipe_quality, initial_quality_bonus, craft_delta)
     local storage_record_qualities = storage_record[2]
 
     local enforced_quality = storage_record[6]
@@ -61,7 +65,7 @@ local function on_craft_complete(storage_record, our_unlocked_qualities, recipe_
         --otherwise, add the quality promotion progress for the current quality
         local currentquality_promotion_progress = 1
         if currentquality_bonus < 1 then
-            currentquality_promotion_progress = (storage_record_qualities[quality_name] or 0) + currentquality_bonus
+            currentquality_promotion_progress = (storage_record_qualities[quality_name] or 0) + currentquality_bonus * craft_delta
         end
         storage_record_qualities[quality_name] = currentquality_promotion_progress
 
@@ -89,6 +93,23 @@ function machine_processor.on_tick()
             if not machine_entity or not machine_entity.valid then
                 our_machines_with_quality[unit_number] = nil
                 machines_with_quality_flattened[unit_number] = nil
+
+                -- If this machine was replaced by an upgrade, transfer Quality Promotion progress
+                local surface = game.get_surface(storage_record[8])
+                if surface then
+                    scratch_filter.position = storage_record[9]
+                    local replacement_machine = surface.find_entities_filtered(scratch_filter)[1]
+                    if replacement_machine then
+                        local replacement_record = our_machines_with_quality[replacement_machine.unit_number]
+                        if replacement_record then
+                            replacement_record[2] = storage_record[2]
+                            replacement_record[3] = storage_record[3]
+                            replacement_record[4] = storage_record[4]
+                            replacement_record[6] = storage_record[6]
+                        end
+                    end
+                end
+
                 goto continue
             end
 
@@ -133,8 +154,9 @@ function machine_processor.on_tick()
                 storage_record[6] = nil
                 machines_need_gui_refresh[unit_number] = true
             end
+            local craft_delta = products_finished - storage_record[5]
             storage_record[5] = products_finished
-            on_craft_complete(storage_record, our_unlocked_qualities, recipe_quality, quality_bonus or 0)
+            on_craft_complete(storage_record, our_unlocked_qualities, recipe_quality, quality_bonus or 0, craft_delta)
 
             ::continue::
         end

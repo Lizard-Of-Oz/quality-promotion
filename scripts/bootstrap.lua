@@ -48,6 +48,12 @@ function bootstrap.on_configuration_changed()
                 missing_qualities[storage_record[6]] = true
                 storage_record[6] = normal_quality
             end
+
+            local machine_entity = storage_record[1]
+            if machine_entity and machine_entity.valid then
+                storage_record[8] = machine_entity.surface.index
+                storage_record[9] = machine_entity.position
+            end
         end
     end
 

@@ -1,10 +1,13 @@
 local module_detector = {}
 
 local machine_types_accepting_quality       = shared.machine_types_accepting_quality
-local machine_types_accepting_quality_array = shared.machine_types_accepting_quality_array
 local quality_module_types                  = shared.quality_module_types
 local machines_with_quality                 = shared.machines_with_quality
 local machines_need_gui_refresh             = shared.machines_need_gui_refresh
+
+local scratch_filter = {
+    type = shared.machine_types_accepting_quality_array
+}
 
 local function has_quality_modules(entity)
     local module_inventory = entity.get_module_inventory()
@@ -36,6 +39,10 @@ local function try_register_machine(unit_number, machine_entity)
             recipe and recipe.name or nil,
             recipe_quality and recipe_quality.name or nil,
             machine_entity.products_finished,
+            nil,
+            nil,
+            machine_entity.surface.index,
+            machine_entity.position
         }
         storage.machines_with_quality_per_force[machine_entity.force_index][unit_number] = storage_record
         machines_with_quality[unit_number] = storage_record
@@ -99,10 +106,8 @@ function module_detector.on_tick()
             check_positions_next_tick[i] = nil
             local surface = entry[1]
             if surface and surface.valid then
-                local entities = surface.find_entities_filtered {
-                    position = entry[2],
-                    type = machine_types_accepting_quality_array
-                }
+                scratch_filter.position = entry[2]
+                local entities = surface.find_entities_filtered(scratch_filter)
                 for j = 1, #entities do
                     local machine_entity = entities[j]
                     potential_quality_machines[machine_entity.unit_number] = machine_entity
@@ -170,12 +175,6 @@ function module_detector.on_entity_built(event)
     if machine_entity and machine_types_accepting_quality[machine_entity.type] then
         storage.potential_quality_machines[machine_entity.unit_number] = machine_entity
     end
-end
-
-function module_detector.on_robot_built_entity(event)
-    local player = game.get_player(event.player_index)
-    local check_positions_next_tick = storage.check_positions_next_tick
-    check_positions_next_tick[#check_positions_next_tick + 1] = { player.surface, event.position }
 end
 
 -- on_pre_build is the only way (without on_ticking every request proxy) to catch when a player

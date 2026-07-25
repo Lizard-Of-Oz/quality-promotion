@@ -20,6 +20,9 @@ A Factorio mod that removes RNG from Quality. Each craft now advances the progre
 - Was primarily developed for and tested on Factorio 2.1; the 2.0 version is a backport.
 - For modders: the mod creates a remote call interface for marking a machine as potentially crafting with Quality: `remote.call("quality_promotion", "mark_quality_machine", luaentity)`, although the mod also listens for `script_raised_built` event.
 
+## Known bugs:
+- If a machine crafts too fast (less than 2 ticks per craft) Promotion doesn't work on that machine correctly.
+
 On the Factorio mod portal: https://mods.factorio.com/mod/quality-promotion
 
 You can support me at: https://boosty.to/lizardofoz
